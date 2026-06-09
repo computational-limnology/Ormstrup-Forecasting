@@ -148,8 +148,11 @@ if depth_labels is not None and isinstance(depth_labels, np.ndarray) and depth_l
 else:
     depth_labels = None
 
-fig, axes = plt.subplots(3, 3, figsize=(18, 15))
-axes = axes.flatten()  # make indexing easier
+fig = plt.figure(figsize=(18, 20))
+gs = fig.add_gridspec(4, 3, height_ratios=[1, 1, 0.8, 0.8], hspace=0.35, wspace=0.3)
+axes = [fig.add_subplot(gs[r, c]) for r in range(2) for c in range(3)]
+bottom_temp_ax = fig.add_subplot(gs[2, :])
+bottom_o2_ax = fig.add_subplot(gs[3, :])
 
 data_list = [
     (temp, "Temperature", "Temperature"),
@@ -189,11 +192,40 @@ for i, (data, cbar_label, title) in enumerate(data_list):
     if depth_labels is not None:
         ytick_pos = -np.arange(n_depth)
         ax.set_yticks(ytick_pos)
-        ax.set_yticklabels(depth_labels)
+        ax.set_yticklabels(np.round(depth_labels,1))
 
-# Hide unused subplots (since you only have 6 plots but 9 slots)
-for j in range(len(data_list), len(axes)):
-    axes[j].axis("off")
+# Plot uppermost and lowermost temperature over time in the bottom row
+upper_temp = temp[:, 0] 
+lower_temp = temp[:, -1] 
+
+x = time_labels if time_labels is not None else np.arange(n_time)
+
+top_label = f"Uppermost temperature ({depth_labels[0] if depth_labels is not None else 'top'})"
+bottom_label = f"Lowermost temperature ({depth_labels[-1] if depth_labels is not None else 'bottom'})"
+
+bottom_temp_ax.plot(x, upper_temp, label=top_label)
+bottom_temp_ax.plot(x, lower_temp, label=bottom_label)
+
+bottom_temp_ax.set_title("Uppermost and Lowermost Temperature Over Time")
+bottom_temp_ax.set_xlabel("Time")
+bottom_temp_ax.set_ylabel("Temperature")
+bottom_temp_ax.legend()
+
+# Plot uppermost and lowermost oxygen over time in the bottom row
+upper_o2 = o2[:, 0] / volume[0]
+lower_o2 = o2[:, -1] / volume[-1]
+
+bottom_o2_ax.plot(x, upper_o2, label=f"Uppermost oxygen ({depth_labels[0] if depth_labels is not None else 'top'})")
+bottom_o2_ax.plot(x, lower_o2, label=f"Lowermost oxygen ({depth_labels[-1] if depth_labels is not None else 'bottom'})")
+
+bottom_o2_ax.set_title("Uppermost and Lowermost Oxygen Over Time")
+bottom_o2_ax.set_xlabel("Time")
+bottom_o2_ax.set_ylabel("Oxygen")
+bottom_o2_ax.legend()
+
+if time_labels is not None:
+    bottom_temp_ax.xaxis.set_tick_params(rotation=45)
+    bottom_o2_ax.xaxis.set_tick_params(rotation=45)
 
 plt.tight_layout()
 plt.show()
